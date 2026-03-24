@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Multiplication Mastery Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f4f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      transition: background 0.3s;
+    }
+
+    .correct { background: #c8f7c5 !important; }
+    .wrong { background: #f7c5c5 !important; }
+
+    .game-container {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      text-align: center;
+      width: 360px;
+    }
+
+    #question {
+      font-size: 26px;
+      margin: 20px 0;
+    }
+
+    input, select {
+      padding: 10px;
+      font-size: 16px;
+      width: 85%;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      font-size: 16px;
+      background: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    #feedback {
+      margin-top: 15px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    #timer {
+      margin-top: 10px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #2196F3;
+    }
+
+    #game-area, #end-screen {
+      display: none;
+    }
+
+    ul {
+      text-align: left;
+      padding-left: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-container">
+  <h1>Multiply!</h1>
+
+  <!-- START -->
+  <div id="start-screen">
+    <input type="text" id="playerName" placeholder="Enter your name">
+    <p>Select a number:</p>
+    <select id="selectedNumber">
+      <option value="2">2</option>
+      <option value="3">3</option>
+      <option value="4">4</option>
+      <option value="5">5</option>
+      <option value="6">6</option>
+      <option value="7">7</option>
+      <option value="8">8</option>
+      <option value="9">9</option>
+      <option value="10">10</option>
+    </select>
+    <br>
+    <button onclick="startGame()">Start Game</button>
+  </div>
+
+  <!-- GAME -->
+  <div id="game-area">
+    <div id="question"></div>
+
+    <input type="number" id="answer" placeholder="Your answer">
+    <br>
+    <button onclick="checkAnswer()">Submit</button>
+
+    <div id="feedback"></div>
+    <div id="timer">Time: 0s</div>
+  </div>
+
+  <!-- END -->
+  <div id="end-screen">
+    <h2 id="finalMessage"></h2>
+    <p id="finalTime"></p>
+
+    <h3>🏆 Fastest Times</h3>
+    <ul id="scoreboard"></ul>
+
+    <button onclick="restartGame()">Play Again</button>
+    <button onclick="goHome()">Change Category</button>
+  </div>
+</div>
+
+<script>
+  let playerName = "";
+  let fixedNumber;
+  let num2;
+  let timer;
+  let startTime;
+  let canAnswer = true;
+
+  let remainingQuestions = [];
+
+  function startGame() {
+    playerName = document.getElementById("playerName").value || "Anonymous";
+    fixedNumber = Number(document.getElementById("selectedNumber").value);
+
+    document.getElementById("start-screen").style.display = "none";
+    document.getElementById("game-area").style.display = "block";
+
+    remainingQuestions = Array.from({length: 10}, (_, i) => i + 1)
+      .sort(() => Math.random() - 0.5);
+
+    startClock();
+    generateQuestion();
+  }
+
+  function startClock() {
+    startTime = Date.now();
+    timer = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      document.getElementById("timer").textContent = "Time: " + elapsed + "s";
+    }, 1000);
+  }
+
+  function generateQuestion() {
+    if (remainingQuestions.length === 0) {
+      gameOver();
+      return;
+    }
+
+    num2 = remainingQuestions.shift();
+
+    document.getElementById("question").textContent =
+      `${fixedNumber} × ${num2} = ?`;
+
+    document.getElementById("answer").value = "";
+    document.getElementById("feedback").textContent = "";
+    document.getElementById("answer").focus();
+
+    canAnswer = true;
+  }
+
+  function checkAnswer() {
+    if (!canAnswer) return;
+    canAnswer = false;
+
+    const userAnswer = Number(document.getElementById("answer").value);
+    const correctAnswer = fixedNumber * num2;
+
+    if (userAnswer === correctAnswer) {
+      showFeedback(true);
+    } else {
+      // push back to retry later
+      remainingQuestions.push(num2);
+      showFeedback(false, correctAnswer);
+    }
+
+    setTimeout(generateQuestion, 1000);
+  }
+
+  function showFeedback(correct, correctAnswer = null) {
+    const body = document.body;
+    const feedback = document.getElementById("feedback");
+
+    if (correct) {
+      feedback.textContent = "✅ CORRECT!";
+      feedback.style.color = "green";
+      body.classList.add("correct");
+    } else {
+      feedback.textContent = "❌ WRONG! " + correctAnswer;
+      feedback.style.color = "red";
+      body.classList.add("wrong");
+    }
+
+    setTimeout(() => {
+      body.classList.remove("correct", "wrong");
+    }, 300);
+  }
+
+  function gameOver() {
+    clearInterval(timer);
+
+    const totalTime = Math.floor((Date.now() - startTime) / 1000);
+
+    document.getElementById("game-area").style.display = "none";
+    document.getElementById("end-screen").style.display = "block";
+
+    document.getElementById("finalMessage").textContent =
+      "🎉 You mastered it!";
+    document.getElementById("finalTime").textContent =
+      `${playerName}, time: ${totalTime}s`;
+
+    saveScore(totalTime);
+    loadScoreboard();
+  }
+
+  function saveScore(time) {
+    const key = "times_" + fixedNumber;
+    let scores = JSON.parse(localStorage.getItem(key)) || [];
+
+    scores.push({ name: playerName, time });
+
+    scores.sort((a, b) => a.time - b.time);
+    scores = scores.slice(0, 5);
+
+    localStorage.setItem(key, JSON.stringify(scores));
+  }
+
+  function loadScoreboard() {
+    const key = "times_" + fixedNumber;
+    let scores = JSON.parse(localStorage.getItem(key)) || [];
+
+    const list = document.getElementById("scoreboard");
+    list.innerHTML = "";
+
+    scores.forEach(s => {
+      const li = document.createElement("li");
+      li.textContent = `${s.name}: ${s.time}s`;
+      list.appendChild(li);
+    });
+  }
+
+  function restartGame() {
+    document.getElementById("end-screen").style.display = "none";
+    document.getElementById("game-area").style.display = "block";
+
+    remainingQuestions = Array.from({length: 10}, (_, i) => i + 1)
+      .sort(() => Math.random() - 0.5);
+
+    startClock();
+    generateQuestion();
+  }
+
+  function goHome() {
+    document.getElementById("end-screen").style.display = "none";
+    document.getElementById("start-screen").style.display = "block";
+  }
+
+  document.getElementById("answer").addEventListener("keydown", e => {
+    if (e.key === "Enter") checkAnswer();
+  });
+</script>
+
+</body>
+</html>
